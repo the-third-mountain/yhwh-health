@@ -1,0 +1,19 @@
+<resources>
+    <string name="walk_tab">Walk</string>
+    <string name="diet_tab">Diet</string>
+    <string name="sleep_tab_label">Big Dark Terror</string>
+    <string name="diet_quote">“We gotta spread that seed abe we\'re making you a country”</string>
+    <string name="diet_title">Seed spread</string>
+    <string name="diet_today">Today</string>
+    <string name="diet_tasting">Eat Möse</string>
+    <string name="diet_seed_swap">Fick die Möse</string>
+    <string name="diet_third_seed">Dreier Möse</string>
+    <string name="diet_back_bed">Analen Möse</string>
+    <string name="diet_deep_sowing">Deep sowing</string>
+    <string name="diet_solo_sowing">Solo sowing</string>
+    <string name="diet_add">Add one to %1$s</string>
+    <string name="diet_subtract">Subtract one from %1$s</string>
+    <string name="diet_history">Recent entries</string>
+    <string name="diet_history_empty">Your daily counts will appear here.</string>
+    <string name="diet_count">%1$s %2$s</string>
+</resources>

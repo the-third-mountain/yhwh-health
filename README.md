@@ -1,14 +1,19 @@
 # YHWH Health
 
-The Android walking app shows today’s steps and estimated distance alongside
-YHWH’s latest message. Tap **Start tracking** and allow physical activity and
-notifications. The phone needs a hardware step counter or step detector.
+The **Walk** tab shows today’s steps, estimated distance, and a seven-day
+chart. Open **View step history** for saved daily totals. An existing install
+carries forward the most recent day the previous version saved.
 
-Distance uses 0.75 metres per step. The daily count rolls over at local midnight.
-Tracking continues with the screen off and resumes after a reboot while enabled.
-Some phones batch step readings until the device wakes, which can delay updates.
-Use **Stop tracking** in the app or in the ongoing Android notification to stop
-the sensor and reminders. The day’s count stays on the device.
+Allow physical activity access to record steps. The app needs a hardware step
+counter or step detector. Distance uses 0.75 metres per step. Tracking runs
+in the background with Android’s ongoing notification, including with the
+screen off. Android may batch sensor readings until the phone wakes. The
+service can also restart after reboot when access remains granted. Android’s
+app and permission controls remain available.
+
+**Diet** keeps daily tallies and recent entries on this device. **Big Dark
+Terror** shows estimated sleep sessions after you enable automatic detection
+on a phone with Google Play services. Sleep and diet entries stay on-device.
 
 At rest, YHWH alternates his two commands about every ten minutes. Android can
 delay these alerts while idle. During a walk he makes his first promise as soon

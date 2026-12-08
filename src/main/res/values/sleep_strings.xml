@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sleep_title">Sleep</string>
+    <string name="sleep_character_quote">Get up. We\'ve got a team to build abe don\'t be lazy the night time is the right time.</string>
+    <string name="sleep_latest">Latest sleep estimate</string>
+    <string name="sleep_no_estimate">No estimate yet</string>
+    <string name="sleep_wait_for_wake">Estimates appear after you wake up, when your phone detects sleep.</string>
+    <string name="sleep_explanation">Sleep estimates use your phone’s motion and ambient light and may be incomplete. This app saves estimates on this device.</string>
+    <string name="sleep_off">Automatic sleep tracking is off.</string>
+    <string name="sleep_needs_motion">Allow physical activity to receive sleep estimates.</string>
+    <string name="sleep_unavailable">Automatic tracking needs a supported phone with up-to-date Google Play services.</string>
+    <string name="sleep_starting">Starting automatic sleep tracking…</string>
+    <string name="sleep_on">Automatic sleep tracking is on.</string>
+    <string name="sleep_failed">Couldn’t start automatic sleep tracking.</string>
+    <string name="sleep_enable">Enable sleep tracking</string>
+    <string name="sleep_disable">Turn off sleep tracking</string>
+    <string name="sleep_retry">Retry sleep tracking</string>
+    <string name="sleep_history">Sleep history</string>
+    <string name="sleep_clear_history">Clear sleep history</string>
+    <string name="sleep_clear_explanation">Delete all saved sleep estimates from this device?</string>
+    <string name="sleep_clear">Clear</string>
+    <string name="sleep_incomplete">Some data was missing</string>
+    <string name="sleep_times">%1$s – %2$s</string>
+    <string name="sleep_duration_format">%1$s h %2$s min</string>
+    <string name="sleep_minutes_format">%1$s min</string>
+</resources>

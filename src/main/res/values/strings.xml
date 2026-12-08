@@ -11,7 +11,10 @@
     </plurals>
 
     <string name="start_tracking">Start tracking</string>
-    <string name="stop_tracking">Stop tracking</string>
+    <string name="retry_tracking">Retry tracking</string>
+    <string name="tracking_starting">Starting background step tracking…</string>
+    <string name="tracking_active">Counting steps in the background</string>
+    <string name="tracking_permission_hint">Allow physical activity to count steps in the background.</string>
     <string name="allow_activity">Allow physical activity</string>
     <string name="allow_notifications">Enable notifications</string>
     <string name="sensor_missing">This phone has no step sensor.</string>
@@ -21,6 +24,22 @@
     <string name="messages_channel">Messages from YHWH</string>
 
     <string name="get_up">Get up.</string>
+    <!-- Dialogue from the Genesis 17 Apocryphon, YHWH and Abraham. -->
+    <string-array name="get_up_messages">
+        <item>@string/get_up</item>
+        <item>Look at me, Abraham.</item>
+        <item>We gotta start somewhere.</item>
+        <item>I’m building a team, and I chose you.</item>
+        <item>Focus, Abraham, cuz that’s your name now.</item>
+        <item>You’re my favorite guy.</item>
+        <item>Get cooking, babe.</item>
+        <item>What kind of time is that?</item>
+        <item>That was my first test and you passed.</item>
+        <item>Well, that’s a start!</item>
+        <item>Oh man, I already have so many ideas.</item>
+        <item>We could turn stuff into snakes.</item>
+        <item>Nobody else matters, just you and me, Abe.</item>
+    </string-array>
     <string name="leave_home">"Leave ur home and Ur birthplace and yo--- your father's house. Abe get up."</string>
     <string name="stars">Abe. Abe look at the starts. The stars Abe. That\'s how your seed will be b--- Abe, just like that. The milky way.</string>
 </resources>

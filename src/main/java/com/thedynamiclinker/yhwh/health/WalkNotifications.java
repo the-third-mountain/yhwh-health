@@ -29,14 +29,12 @@ final class WalkNotifications {
                 .setContentText(context.getString(R.string.tracking_notification))
                 .setOngoing(true)
                 .setShowWhen(false)
-                .addAction(new Notification.Action.Builder(null, context.getString(R.string.stop_tracking),
-                        action(context, TrackingReceiver.STOP)).build())
                 .build();
     }
 
     static void speak(Context context, WalkStore store, WalkingCadence.Line line) {
         String message = switch (line) {
-            case GET_UP -> context.getString(R.string.get_up);
+            case GET_UP -> store.getUpMessage(context.getResources().getStringArray(R.array.get_up_messages));
             case LEAVE_HOME -> context.getString(R.string.leave_home);
             case LAND -> BuildConfig.LAND_PROMISE;
             case STARS -> context.getString(R.string.stars);

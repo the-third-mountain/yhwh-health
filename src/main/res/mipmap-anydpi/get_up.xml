@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/card" />
+    <foreground android:drawable="@drawable/get_up_wordmark" />
+    <monochrome android:drawable="@drawable/get_up_wordmark" />
+</adaptive-icon>

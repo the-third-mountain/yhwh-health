@@ -18,8 +18,12 @@ import java.util.Set;
 
 public final class TrackingService extends Service implements SensorEventListener {
     private static final String ANNOUNCE = "announce";
+    static final String STATE_CHANGED = "com.thedynamiclinker.yhwh.health.TRACKING_STATE_CHANGED";
+
+    enum State { STOPPED, STARTING, RUNNING }
+
+    private static State state = State.STOPPED;
     private static long lastStep = -1;
-    private static boolean tracking;
 
     private final WalkingCadence cadence = new WalkingCadence();
     private WalkStore store;
@@ -35,26 +39,28 @@ public final class TrackingService extends Service implements SensorEventListene
                         == PackageManager.PERMISSION_GRANTED;
     }
 
-    static boolean start(Context context, boolean announce) {
-        if (tracking) return true;
+    static State state() { return state; }
+
+    static void start(Context context, boolean announce) {
+        if (state != State.STOPPED || !motionAllowed(context)) return;
+        setState(context, State.STARTING);
         try {
             context.startForegroundService(new Intent(context, TrackingService.class).putExtra(ANNOUNCE, announce));
-            return true;
         } catch (IllegalStateException | SecurityException failure) {
-            return false;
+            new WalkStore(context).markTrackingFailed();
+            setState(context, State.STOPPED);
         }
     }
 
-    static void stop(Context context) {
-        tracking = false;
-        new WalkStore(context).setEnabled(false);
-        WalkNotifications.clear(context);
-        context.stopService(new Intent(context, TrackingService.class));
+    private static void setState(Context context, State next) {
+        if (state == next) return;
+        state = next;
+        context.sendBroadcast(new Intent(STATE_CHANGED).setPackage(context.getPackageName()));
     }
 
     static void remind(Context context) {
         WalkStore store = new WalkStore(context);
-        if (!tracking || !store.enabled() || !motionAllowed(context)) return;
+        if (state != State.RUNNING || !store.enabled() || !motionAllowed(context)) return;
 
         long elapsed = SystemClock.elapsedRealtime() - lastStep;
         if (lastStep >= 0 && elapsed < WalkingCadence.IDLE_INTERVAL) {
@@ -73,28 +79,32 @@ public final class TrackingService extends Service implements SensorEventListene
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (tracking) return START_STICKY;
+        if (state == State.RUNNING) return START_STICKY;
 
+        boolean registered = false;
         try {
             startForeground(WalkNotifications.TRACKING_ID, WalkNotifications.tracking(this));
             if (store.enabled() && motionAllowed(this)) {
                 for (Sensor sensor : stepSensors(sensors)) {
                     if (sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)) {
-                        tracking = true;
+                        registered = true;
                         break;
                     }
                 }
             }
-        } catch (SecurityException failure) {
-            // Android may revoke physical activity access while the service is starting.
+        } catch (SecurityException | IllegalStateException failure) {
+            // Access or the foreground start can be revoked while Android creates the service.
         }
-        if (!tracking) {
-            if (store.enabled()) store.markTrackingFailed();
+        if (!registered) {
+            if (store.enabled() && motionAllowed(this)) store.markTrackingFailed();
+            setState(this, State.STOPPED);
             stopSelf();
             return START_NOT_STICKY;
         }
 
         lastStep = -1;
+        store.clearTrackingFailed();
+        setState(this, State.RUNNING);
         if (intent != null && intent.getBooleanExtra(ANNOUNCE, false)) {
             WalkNotifications.speak(this, store, WalkingCadence.Line.GET_UP);
         }
@@ -104,6 +114,7 @@ public final class TrackingService extends Service implements SensorEventListene
 
     private static Set<Sensor> stepSensors(SensorManager sensors) {
         Set<Sensor> choices = new LinkedHashSet<>();
+        if (sensors == null) return choices;
         choices.add(sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER, true));
         choices.add(sensors.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR, true));
         choices.add(sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER, false));
@@ -113,7 +124,11 @@ public final class TrackingService extends Service implements SensorEventListene
     }
 
     @Override public void onSensorChanged(SensorEvent event) {
-        if (!tracking || !store.enabled() || !motionAllowed(this)) return;
+        if (state != State.RUNNING) return;
+        if (!motionAllowed(this)) {
+            stopSelf();
+            return;
+        }
 
         int count = event.sensor.getType() == Sensor.TYPE_STEP_COUNTER
                 ? cadence.counterDelta(Math.round(event.values[0])) : 1;
@@ -132,8 +147,8 @@ public final class TrackingService extends Service implements SensorEventListene
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public void onDestroy() {
-        tracking = false;
-        sensors.unregisterListener(this);
+        setState(this, State.STOPPED);
+        if (sensors != null) sensors.unregisterListener(this);
         WalkNotifications.clear(this);
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();

@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:fillViewport="true"
-    android:fitsSystemWindows="true"
     android:scrollbars="none">
 
     <LinearLayout
@@ -162,5 +161,6 @@
             android:textAllCaps="false"
             android:textColor="@color/accent"
             android:visibility="gone" />
+        <include layout="@layout/step_history" />
     </LinearLayout>
 </ScrollView>

@@ -21,24 +21,38 @@ import android.text.style.TypefaceSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final int SETUP_PERMISSIONS = 1;
+    private static final int NOTIFICATIONS_PERMISSION = 2;
     private static final String ASKED_MOTION = "asked_motion";
 
     private final SharedPreferences.OnSharedPreferenceChangeListener changes = (prefs, key) -> render();
     private final BroadcastReceiver dateChanges = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) { render(); }
+        @Override public void onReceive(Context context, Intent intent) {
+            if (selectedTab == Tab.DIET) diet.refresh();
+            if (selectedTab == Tab.SLEEP) sleep.refresh();
+            render();
+        }
     };
 
+    private static final String SELECTED_TAB = "selected_tab";
+    private enum Tab { WALK, DIET, SLEEP }
+
+    private DietPanel diet;
+    private SleepPanel sleep;
+    private Tab selectedTab;
     private WalkStore store;
     private boolean supportsSteps;
     private TextView distance;
     private TextView steps;
+    private StepHistoryView stepHistory;
     private TextView message;
     private TextView status;
     private Button tracking;
@@ -48,10 +62,20 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         store = new WalkStore(this);
         supportsSteps = TrackingService.supportsSteps(this);
-        setContentView(R.layout.health);
+        setContentView(R.layout.health_tabs);
+        diet = new DietPanel(this);
+        ((FrameLayout) findViewById(R.id.diet_host)).addView(diet, new FrameLayout.LayoutParams(-1, -1));
+        sleep = new SleepPanel(this);
+        ((FrameLayout) findViewById(R.id.sleep_host)).addView(sleep, new FrameLayout.LayoutParams(-1, -1));
+        findViewById(R.id.walk_tab).setOnClickListener(view -> showTab(Tab.WALK));
+        findViewById(R.id.diet_tab).setOnClickListener(view -> showTab(Tab.DIET));
+        findViewById(R.id.sleep_tab).setOnClickListener(view -> showTab(Tab.SLEEP));
+        showTab(state == null ? Tab.WALK : Tab.valueOf(state.getString(SELECTED_TAB, Tab.WALK.name())));
 
         distance = findViewById(R.id.distance);
         steps = findViewById(R.id.steps);
+        stepHistory = findViewById(R.id.step_history);
+        stepHistory.bind(store);
         message = findViewById(R.id.message);
         status = findViewById(R.id.status);
         tracking = findViewById(R.id.tracking);
@@ -71,11 +95,33 @@ public final class MainActivity extends Activity {
             }
         });
 
-        tracking.setOnClickListener(view -> {
-            if (store.enabled()) TrackingService.stop(this);
-            else enableTracking();
-        });
+        tracking.setBackgroundResource(R.drawable.start_button);
+        tracking.setTextColor(getColor(R.color.background));
+        tracking.setOnClickListener(view -> enableTracking());
         notifications.setOnClickListener(view -> openNotificationSettings());
+    }
+
+    private void showTab(Tab tab) {
+        selectedTab = tab;
+        findViewById(R.id.viewport).setVisibility(tab == Tab.WALK ? View.VISIBLE : View.GONE);
+        findViewById(R.id.diet_host).setVisibility(tab == Tab.DIET ? View.VISIBLE : View.GONE);
+        findViewById(R.id.sleep_host).setVisibility(tab == Tab.SLEEP ? View.VISIBLE : View.GONE);
+        selectTab(findViewById(R.id.walk_tab), tab == Tab.WALK);
+        selectTab(findViewById(R.id.diet_tab), tab == Tab.DIET);
+        selectTab(findViewById(R.id.sleep_tab), tab == Tab.SLEEP);
+        if (tab == Tab.DIET) diet.refresh();
+        if (tab == Tab.SLEEP) sleep.refresh();
+    }
+
+    private void selectTab(Button tab, boolean selected) {
+        tab.setSelected(selected);
+        tab.setTextColor(getColor(selected ? R.color.background : R.color.muted));
+        tab.setBackgroundResource(selected ? R.drawable.start_button : android.R.drawable.list_selector_background);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString(SELECTED_TAB, selectedTab.name());
+        super.onSaveInstanceState(state);
     }
 
     @Override protected void onStart() {
@@ -84,17 +130,18 @@ public final class MainActivity extends Activity {
         IntentFilter filter = new IntentFilter(Intent.ACTION_DATE_CHANGED);
         filter.addAction(Intent.ACTION_TIME_CHANGED);
         filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(dateChanges, filter, RECEIVER_NOT_EXPORTED);
-        else registerReceiver(dateChanges, filter);
-
-        if (store.enabled()) {
-            if (!supportsSteps || !TrackingService.motionAllowed(this)) TrackingService.stop(this);
-            else if (!TrackingService.start(this, false)) store.markTrackingFailed();
-        }
+        filter.addAction(TrackingService.STATE_CHANGED);
+        ContextCompat.registerReceiver(this, dateChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override protected void onResume() {
         super.onResume();
+        if (selectedTab == Tab.DIET) diet.refresh();
+        sleep.refresh();
+        if (supportsSteps && TrackingService.motionAllowed(this)
+                && (store.enabled() || Build.VERSION.SDK_INT >= 29)) {
+            beginTracking(false);
+        }
         render();
     }
 
@@ -121,17 +168,24 @@ public final class MainActivity extends Activity {
         distance.setText(reading);
         steps.setText(getResources().getQuantityString(R.plurals.steps, total,
                 NumberFormat.getIntegerInstance(locale).format(total)));
+        stepHistory.update();
         message.setText(store.message(getString(R.string.get_up)));
 
-        boolean enabled = store.enabled();
-        tracking.setVisibility(supportsSteps ? View.VISIBLE : View.GONE);
-        tracking.setText(enabled ? R.string.stop_tracking : needsActivitySettings()
-                ? R.string.allow_activity : R.string.start_tracking);
-        tracking.setBackgroundResource(enabled ? R.drawable.stop_button : R.drawable.start_button);
-        tracking.setTextColor(getColor(enabled ? R.color.accent : R.color.background));
-        notifications.setVisibility(enabled && !WalkNotifications.messagesEnabled(this) ? View.VISIBLE : View.GONE);
-        status.setText(supportsSteps ? R.string.tracking_failed : R.string.sensor_missing);
-        status.setVisibility(!supportsSteps || store.trackingFailed() ? View.VISIBLE : View.GONE);
+        boolean motionAllowed = TrackingService.motionAllowed(this);
+        TrackingService.State state = TrackingService.state();
+        boolean running = state == TrackingService.State.RUNNING && motionAllowed;
+        boolean starting = state == TrackingService.State.STARTING && motionAllowed;
+        tracking.setVisibility(supportsSteps && !running && !starting ? View.VISIBLE : View.GONE);
+        tracking.setText(!motionAllowed ? R.string.allow_activity : store.trackingFailed()
+                ? R.string.retry_tracking : R.string.start_tracking);
+        notifications.setVisibility(running && !WalkNotifications.messagesEnabled(this) ? View.VISIBLE : View.GONE);
+        if (!supportsSteps) status.setText(R.string.sensor_missing);
+        else if (running) status.setText(R.string.tracking_active);
+        else if (starting) status.setText(R.string.tracking_starting);
+        else if (!motionAllowed) status.setText(R.string.tracking_permission_hint);
+        else status.setText(R.string.tracking_failed);
+        status.setVisibility(!supportsSteps || running || starting || !motionAllowed || store.trackingFailed()
+                ? View.VISIBLE : View.GONE);
     }
 
     private boolean needsActivitySettings() {
@@ -154,26 +208,28 @@ public final class MainActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             permissions.add(Manifest.permission.POST_NOTIFICATIONS);
         }
-        if (permissions.isEmpty()) beginTracking();
+        if (permissions.isEmpty()) {
+            beginTracking(true);
+            render();
+        }
         else requestPermissions(permissions.toArray(new String[0]), SETUP_PERMISSIONS);
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode != SETUP_PERMISSIONS) return;
-
-        if (TrackingService.motionAllowed(this)) beginTracking();
-        else render();
+        if (sleep.onPermissionsResult(requestCode)) return;
+        if (requestCode == SETUP_PERMISSIONS && TrackingService.motionAllowed(this)) beginTracking(true);
+        render();
     }
 
-    private void beginTracking() {
-        store.setEnabled(true);
-        if (!TrackingService.start(this, true)) store.markTrackingFailed();
+    private void beginTracking(boolean announce) {
+        store.enableTracking();
+        TrackingService.start(this, announce);
     }
 
     private void openNotificationSettings() {
         if (Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, SETUP_PERMISSIONS);
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_PERMISSION);
             return;
         }
         Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

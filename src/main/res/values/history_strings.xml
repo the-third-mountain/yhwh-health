@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="steps_this_week">Steps · Last 7 days</string>
+    <string name="step_history">Step history</string>
+    <string name="view_step_history">View step history</string>
+    <string name="history_empty">No steps recorded yet.</string>
+    <string name="daily_steps">%1$s, %2$s</string>
+    <string name="unrecorded_day">%1$s, no recorded steps</string>
+</resources>
