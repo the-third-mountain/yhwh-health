@@ -28,6 +28,13 @@ to remove the host command and its APK.
 The build clones the El source into `src/yhwh-el` for its brand image
 and copy. Set `EL_SOURCE` to use an existing checkout.
 
+Run `make apk-publish` (or `make publish-apk`) to build and publish the debug
+APK to the YHWH Android download page. Authenticate Wrangler to the site's
+Cloudflare account first. The target uses the surrounding Root Enterprise
+checkout or fetches it into `src/root-enterprise`. Set `APK_PUBLISHER_SOURCE`
+to use another checkout. Publish with the same Android debug signing key so
+existing dogfood installs can update in place.
+
 ## Backdrop
 
 The built-in ImageGen tool created the

@@ -3,8 +3,10 @@ ADB ?= adb
 NAME := yhwh-health
 APK := build/outputs/apk/debug/yhwh-health-debug.apk
 GRADLE_CHECK := testDebugUnitTest
+APK_PUBLISHER_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
+APK_PUBLISHER_SOURCE ?= $(if $(wildcard ../../../bin/publish-yhwh-apk),$(abspath ../../..),$(CURDIR)/src/root-enterprise)
 
-.PHONY: build check install uninstall device
+.PHONY: build check install uninstall device apk-publish publish-apk
 build: deps
 	$(call gradle,assembleDebug)
 
@@ -26,6 +28,16 @@ install: build
 
 device: build
 	"$(ADB)" install -r "$(APK)"
+
+apk-publish: build
+	@if test ! -d "$(APK_PUBLISHER_SOURCE)" && test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/root-enterprise"; then \
+		mkdir -p src && git clone --depth 1 --branch master -- "$(APK_PUBLISHER_REPO)" "$(APK_PUBLISHER_SOURCE)"; \
+	fi
+	@test -x "$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" \
+		|| { echo 'Set APK_PUBLISHER_SOURCE to a Root Enterprise checkout with bin/publish-yhwh-apk.' >&2; exit 1; }
+	"$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" health "$(APK)"
+
+publish-apk: apk-publish
 
 uninstall:
 	rm -f "$(DESTDIR)$(PREFIX)/bin/$(NAME)" "$(DESTDIR)$(PREFIX)/share/$(NAME)/$(NAME)-debug.apk"
