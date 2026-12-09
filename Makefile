@@ -3,8 +3,9 @@ ADB ?= adb
 NAME := yhwh-health
 APK := build/outputs/apk/debug/yhwh-health-debug.apk
 GRADLE_CHECK := testDebugUnitTest
-APK_PUBLISHER_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
-APK_PUBLISHER_SOURCE ?= $(if $(wildcard ../../../bin/publish-yhwh-apk),$(abspath ../../..),$(CURDIR)/src/root-enterprise)
+APK_PUBLISHER_REPO ?= https://github.com/the-third-mountain/yhwh.git
+APK_PUBLISHER_SOURCE ?= $(if $(wildcard ../yhwh/bin/publish-yhwh-apk),$(abspath ../yhwh),$(CURDIR)/src/yhwh)
+APK_TOOLS_REPO ?= https://github.com/the-third-mountain/the-third-mountain.git
 
 .PHONY: build check install uninstall device apk-publish publish-apk
 build: deps
@@ -30,11 +31,14 @@ device: build
 	"$(ADB)" install -r "$(APK)"
 
 apk-publish: build
-	@if test ! -d "$(APK_PUBLISHER_SOURCE)" && test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/root-enterprise"; then \
+	@if test ! -d "$(APK_PUBLISHER_SOURCE)" && test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/yhwh"; then \
 		mkdir -p src && git clone --depth 1 --branch master -- "$(APK_PUBLISHER_REPO)" "$(APK_PUBLISHER_SOURCE)"; \
 	fi
 	@test -x "$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" \
-		|| { echo 'Set APK_PUBLISHER_SOURCE to a Root Enterprise checkout with bin/publish-yhwh-apk.' >&2; exit 1; }
+		|| { echo 'Set APK_PUBLISHER_SOURCE to a yhwh checkout with bin/publish-yhwh-apk.' >&2; exit 1; }
+	@if test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/yhwh" && test ! -e src/the-third-mountain; then \
+		git clone --depth 1 --branch master -- "$(APK_TOOLS_REPO)" src/the-third-mountain; \
+	fi
 	"$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" health "$(APK)"
 
 publish-apk: apk-publish
